@@ -11,7 +11,22 @@ namespace LINQ_QUIZ.ReportsService
         public IEnumerable<DepartmentReportResult> GenerateReport()
         {
             var users = DataBase.UserSource.GetAllUsers();
-            // Implement the logic to generate the department report
+
+            var result = users
+                .Where(u => u.Department != null)
+                .GroupBy(u => u.Department)
+                .Select(g => new DepartmentReportResult
+                {
+                    DepartmentId = g.Key.Id,
+                    DepartmentName = g.Key.Name,
+                    EmployeeCount = g.Count(),
+                    HeadOfDepartmentName = g.FirstOrDefault(u => u.Manager == null)?.Name ?? "not assigned",
+                    TotalSalaries = g.Sum(u => u.GetCurrentSalary()),
+                    MaxSalary = g.Max(u => u.GetCurrentSalary()),
+                    MinSalary = g.Min(u => u.GetCurrentSalary())
+                });
+
+            return result;
         }
     }
 

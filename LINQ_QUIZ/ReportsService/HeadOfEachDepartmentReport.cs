@@ -13,8 +13,12 @@ namespace LINQ_QUIZ.ReportsService
         public IEnumerable<(Department department,User user)> GenerateHeadOfEachDepartmentReport()
         {
             IEnumerable<User> users = UserSource.GetAllUsers();
-            // Implement the logic to get the head of each department
 
+            var heads = users
+                .Where(u => u.Manager == null && u.Department != null)
+                .Select(u => (department: u.Department, user: u));
+
+            return heads;
         }
     }
 }

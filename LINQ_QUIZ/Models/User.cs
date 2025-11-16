@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using LINQ_QUIZ.Models.Enums;
+using LINQ_QUIZ.Models.Exceptions;
 
 namespace LINQ_QUIZ.Models
 {
@@ -24,27 +26,51 @@ namespace LINQ_QUIZ.Models
             Country = country;
             Department = department;
             Manager = manager;
-            var currentMonth = DateTime.Now.Month;
+            var currentMonth = (Month)DateTime.Now.Month;
             SalaryRecord = new List<SalaryRecord>
             {
-                new SalaryRecord(initialSalary,currentMonth)
+                new SalaryRecord(initialSalary, currentMonth)
             };
         }
 
         public void MakeAppraisal(decimal percentage)
         {
             if (SalaryRecord == null) return;
-            var lastSalry = GetCurrentSalary();
-            var newSalaryAmount = lastSalry != null ? lastSalry + (lastSalry * percentage / 100) : 0;
+
+            var currentYear = DateTime.Now.Year;
+            var appraisalsThisYear = SalaryRecord.Count(s => (int)s.Month >= 1 && (int)s.Month <= 12);
+
+            if (appraisalsThisYear >= 2)
+            {
+                throw new InvalidSalaryException("Cannot give more than 2 appraisals in a year");
+            }
+
+            var currentSalary = GetCurrentSalary();
+            var newSalary = currentSalary + (currentSalary * percentage / 100);
+
+            if (newSalary < 2500)
+            {
+                throw new InvalidSalaryException("Salary cannot be less than minimum wage of 2500");
+            }
+
+            if (Manager != null)
+            {
+                var managerSalary = Manager.GetCurrentSalary();
+                if (newSalary > managerSalary)
+                {
+                    throw new InvalidSalaryException("Employee salary cannot exceed manager salary");
+                }
+            }
+
+            var currentMonth = (Month)DateTime.Now.Month;
+            var records = SalaryRecord.ToList();
+            records.Add(new SalaryRecord(newSalary, currentMonth));
+            SalaryRecord = records;
         }
 
-        /// <summary>
-        /// TODO: Get the last salary record of the user
-        /// </summary>
-        /// <returns></returns>
         public decimal GetCurrentSalary()
         {
-
+            return SalaryRecord.OrderByDescending(s => s.Month).FirstOrDefault()?.Amount ?? 0;
         }
     }
 }

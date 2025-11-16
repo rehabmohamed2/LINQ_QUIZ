@@ -11,7 +11,24 @@ namespace LINQ_QUIZ.ReportsService
         public IEnumerable<DepartmentAndMonthTotalSalary> GenerateDepartmentAndMonthTotalSalaryReport()
         {
             var users = DataBase.UserSource.GetAllUsers();
-            // Implement the logic to generate the department and month total salary report
+
+            var result = users
+                .Where(u => u.Department != null)
+                .SelectMany(u => u.SalaryRecord.Select(s => new
+                {
+                    DepartmentName = u.Department.Name,
+                    Month = (int)s.Month,
+                    Amount = s.Amount
+                }))
+                .GroupBy(x => new { x.DepartmentName, x.Month })
+                .Select(g => new DepartmentAndMonthTotalSalary
+                {
+                    DepartmentName = g.Key.DepartmentName,
+                    Month = g.Key.Month,
+                    TotalSalary = g.Sum(x => x.Amount)
+                });
+
+            return result;
         }
     }
 
